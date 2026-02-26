@@ -5,7 +5,7 @@
     <meta name="theme-color" content="#4CAF50">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Study Planner — , Progress, Timetable</title>
+    <title>Study Planner — Plan, Progress, Timetable</title>
     <style>
         :root {
             --accent: #3949ab;
@@ -30,7 +30,7 @@
 
         header {
             background: linear-gradient(90deg, var(--accent), var(--accent-dark));
-            color: rgb(233, 240, 17);
+            color: #ffffff;
             padding: 18px 16px;
             display: flex;
             align-items: center;
@@ -63,7 +63,7 @@
             background: var(--card);
             border-radius: 10px;
             padding: 14px;
-            box-shadow: 0 4px 14px orangered;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
         }
 
         label {
@@ -82,8 +82,8 @@
             width: 100%;
             padding: 9px;
             border-radius: 8px;
-            border: 1px solid blueviolet;
-            background: lightsalmon;
+            border: 1px solid #e0e0e0;
+            background: #ffffff;
             font-size: 14px;
         }
 
@@ -108,7 +108,7 @@
         .btn.ghost {
             background: transparent;
             color: var(--accent);
-            border: 1px solid white
+            border: 1px solid var(--accent)
         }
 
         ul {
@@ -123,7 +123,7 @@
             align-items: flex-start;
             padding: 10px;
             border-radius: 8px;
-            background: black;
+            background: #f5f5f5;
             margin-bottom: 8px
         }
 
@@ -143,7 +143,8 @@
 
         .small-btn {
             background: transparent;
-            border: 1px solid green;
+            border: 1px solid var(--accent);
+            color: var(--accent);
             padding: 6px 8px;
             border-radius: 6px;
             cursor: pointer;
@@ -151,7 +152,7 @@
         }
 
         .delete {
-            background: crimson;
+            background: #dc3545;
             color: white;
             border: none;
             padding: 6px 8px;
@@ -168,7 +169,7 @@
         .progress-bar {
             flex: 1;
             height: 12px;
-            background: green;
+            background: #e0e0e0;
             border-radius: 999px;
             overflow: hidden
         }
@@ -232,7 +233,12 @@
             margin-bottom: 6px;
             overflow: hidden;
             text-overflow: ellipsis;
-            white-space: nowrap
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .task-pill:hover {
+            background: #e8eaff;
         }
 
         .controls {
@@ -336,10 +342,10 @@
                 </div>
             </div>
 
-            <!-- RIGHT:  & Progress -->
+            <!-- RIGHT: Focus & Progress -->
             <div style="display:flex;flex-direction:column;gap:16px">
                 <div class="card">
-                    <h3 style="margin:0 0 6px 0"> Focus</h3>
+                    <h3 style="margin:0 0 6px 0">⏱️ Focus</h3>
                     <div class="muted" style="font-size:13px">Select a task then start timer to attribute focus minutes
                         to that task.</div>
 
@@ -373,7 +379,7 @@
                 </div>
 
                 <div class="card">
-                    <h3 style="margin:0 0 6px 0">Today's Progress</h3>
+                    <h3 style="margin:0 0 6px 0">📊 Today's Progress</h3>
                     <div class="muted" style="font-size:13px">Shows planned minutes vs completed minutes for selected
                         date</div>
 
@@ -391,340 +397,13 @@
                 </div>
 
                 <div class="card">
-                    <h3 style="margin:0 0 6px 0">Quick Controls</h3>
-                    <div style="display:flex;gap:8px">
-                        <button class="btn ghost" onclick="markAllDone()">Mark all tasks for selected date done</button>
-                        <button class="btn ghost" onclick="clearSelectedDay()">Clear selected day's tasks</button>
+                    <h3 style="margin:0 0 6px 0">⚙️ Quick Controls</h3>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <button class="btn ghost" onclick="markAllDone()">Mark all tasks done</button>
+                        <button class="btn ghost" onclick="clearSelectedDay()">Clear selected day</button>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Hidden file import -->
-    <input type="file" id="importFile" accept="application/json" style="display:none" />
-
-    <script>
-        /* ======== Data model and persistence ======== */
-        const STORAGE_KEY = "sp_tasks_v2";
-        let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); // {id,title,subject,date,time,minutes,completedMinutes,done}
-        let weekOffset = 0; // 0 => current week; -1 previous, etc.
-        let selectedDate = new Date().toISOString().slice(0, 10); // default to today
-        document.getElementById('selectedDateLabel').textContent = selectedDate;
-        document.getElementById('todayDisplay').textContent = new Date().toLocaleDateString();
-
-        /* ======== Utilities ======== */
-        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); renderAll(); }
-        function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
-
-        /* ======== Task management ======== */
-        function handleAddTask() {
-            const title = document.getElementById('taskTitle').value.trim();
-            const subject = document.getElementById('taskSubject').value.trim() || "General";
-            const date = document.getElementById('taskDate').value || selectedDate;
-            const time = document.getElementById('taskTime').value || "";
-            const minutes = Math.max(1, parseInt(document.getElementById('taskMinutes').value || 30));
-            if (!title) { alert("Please add a task title"); return; }
-            tasks.push({ id: uid(), title, subject, date, time, minutes, completedMinutes: 0, done: false });
-            clearInputs(); save();
-        }
-
-        function clearInputs() {
-            document.getElementById('taskTitle').value = "";
-            document.getElementById('taskSubject').value = "";
-            const today = new Date().toISOString().slice(0, 10);
-            document.getElementById('taskDate').value = today;
-            document.getElementById('taskTime').value = "";
-            document.getElementById('taskMinutes').value = 30;
-        }
-
-        function deleteTask(id) {
-            if (!confirm("Delete this task?")) return;
-            tasks = tasks.filter(t => t.id !== id); save();
-        }
-
-        function toggleDone(id) {
-            tasks = tasks.map(t => t.id === id ? ({ ...t, done: !t.done }) : t);
-            save();
-        }
-
-        function editTask(id) {
-            const t = tasks.find(x => x.id === id);
-            if (!t) return;
-            const newTitle = prompt("Edit title", t.title);
-            if (newTitle === null) return;
-            t.title = newTitle.trim() || t.title;
-            save();
-        }
-
-        /* ======== Rendering: tasks list ======== */
-        function renderTasksList() {
-            const ul = document.getElementById('tasksList');
-            ul.innerHTML = "";
-            const dayTasks = tasks.filter(t => t.date === selectedDate).sort((a, b) => {
-                if (a.time && b.time) return a.time.localeCompare(b.time);
-                if (a.time) return -1;
-                return 0;
-            });
-            document.getElementById('taskCounts').textContent = `${dayTasks.length} task(s)`;
-            dayTasks.forEach(t => {
-                const li = document.createElement('li');
-                li.className = 'task-item';
-                const left = document.createElement('div'); left.className = 'task-left';
-                left.innerHTML = `<div class="task-title">${escapeHtml(t.title)}</div>
-      <div class="meta">${escapeHtml(t.subject)} • ${t.time ? t.time + ' • ' : ''}${t.minutes} min • Completed ${t.completedMinutes} min</div>`;
-                const right = document.createElement('div');
-                right.style.display = 'flex'; right.style.flexDirection = 'column'; right.style.gap = '8px'; right.style.alignItems = 'flex-end';
-                const topBtns = document.createElement('div'); topBtns.style.display = 'flex'; topBtns.style.gap = '6px';
-                const focusBtn = document.createElement('button'); focusBtn.className = 'small-btn'; focusBtn.textContent = 'Focus';
-                focusBtn.onclick = () => { document.getElementById('TaskSelect').value = t.id; updateTaskOptions(); };
-                const editBtn = document.createElement('button'); editBtn.className = 'small-btn'; editBtn.textContent = 'Edit';
-                editBtn.onclick = () => editTask(t.id);
-                const delBtn = document.createElement('button'); delBtn.className = 'delete'; delBtn.textContent = 'Delete';
-                delBtn.onclick = () => deleteTask(t.id);
-                topBtns.appendChild(focusBtn); topBtns.appendChild(editBtn);
-                right.appendChild(topBtns);
-                const bottomBtns = document.createElement('div'); bottomBtns.style.display = 'flex'; bottomBtns.style.gap = '6px';
-                const markBtn = document.createElement('button'); markBtn.className = 'small-btn'; markBtn.textContent = t.done ? 'Undone' : 'Done';
-                markBtn.onclick = () => { toggleDone(t.id); };
-                const addMins = document.createElement('button'); addMins.className = 'small-btn'; addMins.textContent = '+5m';
-                addMins.onclick = () => { t.completedMinutes = (t.completedMinutes || 0) + 5; if (t.completedMinutes >= t.minutes) t.done = true; save(); };
-                bottomBtns.appendChild(markBtn); bottomBtns.appendChild(addMins);
-                right.appendChild(bottomBtns);
-                li.appendChild(left); li.appendChild(right);
-                ul.appendChild(li);
-            });
-            if (dayTasks.length === 0) {
-                ul.innerHTML = "<div class='muted' style='padding:12px'>No tasks for this day</div>";
-            }
-        }
-
-        /* ======== Weekly timetable ======== */
-        function startOfWeek(date) { // monday as start
-            const d = new Date(date);
-            const day = d.getDay(); // 0 sunday
-            const diff = (day === 0 ? -6 : 1 - day); // if sunday, go back 6 days
-            d.setDate(d.getDate() + diff);
-            d.setHours(0, 0, 0, 0);
-            return d;
-        }
-        function formatYMD(d) { return d.toISOString().slice(0, 10); }
-
-        function renderWeek() {
-            const base = new Date();
-            base.setDate(base.getDate() + weekOffset * 7);
-            const start = startOfWeek(base);
-            const grid = document.getElementById('weekGrid'); grid.innerHTML = '';
-            for (let i = 0; i < 7; i++) {
-                const d = new Date(start); d.setDate(start.getDate() + i);
-                const iso = formatYMD(d);
-                const dayCell = document.createElement('div'); dayCell.className = 'day-cell';
-                const dayTitle = document.createElement('div'); dayTitle.className = 'day-title';
-                dayTitle.innerHTML = `<div><strong>${d.toLocaleDateString(undefined, { weekday: 'short' })}</strong> ${iso.slice(5)}</div><div class="badge">${tasks.filter(t => t.date === iso).length}</div>`;
-                dayCell.appendChild(dayTitle);
-                const dayTasks = tasks.filter(t => t.date === iso).slice(0, 6);
-                dayTasks.forEach(t => {
-                    const pill = document.createElement('div'); pill.className = 'task-pill';
-                    pill.textContent = `${t.time ? t.time + ' ' : ''}${t.title} (${t.minutes}m)`;
-                    pill.title = t.title;
-                    pill.onclick = () => { selectedDate = iso; document.getElementById('selectedDateLabel').textContent = selectedDate; renderAll(); };
-                    dayCell.appendChild(pill);
-                });
-                if (tasks.filter(t => t.date === iso).length > 6) {
-                    const more = document.createElement('div'); more.className = 'muted'; more.style.fontSize = '12px'; more.textContent = `+${tasks.filter(t => t.date === iso).length - 6} more`;
-                    dayCell.appendChild(more);
-                }
-                grid.appendChild(dayCell);
-            }
-        }
-
-        /* ========  Timer ======== */
-        let timer = { running: false, mode: 'work', secondsLeft: 25 * 60, interval: null };
-        function initTimer() {
-            const w = parseInt(localStorage.getItem('pom_work') || 25);
-            const b = parseInt(localStorage.getItem('pom_break') || 5);
-            document.getElementById('workMins').value = w;
-            document.getElementById('breakMins').value = b;
-            timer.mode = 'work';
-            timer.secondsLeft = w * 60;
-            updateTimerDisplay();
-            updateTimerMode();
-        }
-        function toggleTimer() {
-            if (timer.running) { // pause
-                timer.running = false; clearInterval(timer.interval); document.getElementById('startPauseBtn').textContent = 'Start';
-            } else {
-                timer.running = true; document.getElementById('startPauseBtn').textContent = 'Pause';
-                timer.interval = setInterval(() => {
-                    if (timer.secondsLeft <= 0) {
-                        // session end
-                        handleSessionEnd();
-                        return;
-                    }
-                    timer.secondsLeft -= 1;
-                    updateTimerDisplay();
-                }, 1000);
-            }
-        }
-        function updateTimerDisplay() {
-            const mm = Math.floor(timer.secondsLeft / 60).toString().padStart(2, '0');
-            const ss = (timer.secondsLeft % 60).toString().padStart(2, '0');
-            document.getElementById('timerDisplay').textContent = `${mm}:${ss}`;
-        }
-        function updateTimerMode() { document.getElementById('timerMode').textContent = timer.mode.charAt(0).toUpperCase() + timer.mode.slice(1); }
-        function resetTimer() {
-            clearInterval(timer.interval);
-            timer.running = false; document.getElementById('startPauseBtn').textContent = 'Start';
-            timer.mode = 'work';
-            const w = parseInt(document.getElementById('workMins').value || 25);
-            timer.secondsLeft = w * 60;
-            updateTimerDisplay(); updateTimerMode();
-        }
-        function skipSession() {
-            clearInterval(timer.interval); timer.running = false; document.getElementById('startPauseBtn').textContent = 'Start';
-            handleSessionEnd(true);
-        }
-        function handleSessionEnd(skipped = false) {
-            clearInterval(timer.interval);
-            timer.running = false;
-            document.getElementById('startPauseBtn').textContent = 'Start';
-            // If work session ended and a task selected, attribute minutes
-            if (timer.mode === 'work' && !skipped) {
-                const taskId = document.getElementById('TaskSelect').value;
-                if (taskId) {
-                    const workMin = parseInt(document.getElementById('workMins').value || 25);
-                    const t = tasks.find(x => x.id === taskId);
-                    if (t) {
-                        t.completedMinutes = (t.completedMinutes || 0) + workMin;
-                        if (t.completedMinutes >= t.minutes) t.done = true;
-                        save();
-                        alert(`Added ${workMin} minutes to "${t.title}"`);
-                    }
-                } else {
-                    // no task selected -> optionally increment a "completed today" counter: we'll leave it to user
-                }
-            }
-            // Switch mode
-            if (timer.mode === 'work') {
-                timer.mode = 'break';
-                timer.secondsLeft = parseInt(document.getElementById('breakMins').value || 5) * 60;
-            } else {
-                timer.mode = 'work';
-                timer.secondsLeft = parseInt(document.getElementById('workMins').value || 25) * 60;
-            }
-            updateTimerDisplay(); updateTimerMode();
-            // auto-start next session? leave paused. User presses Start.
-        }
-
-        /* ======== Progress bar (for selected date) ======== */
-        function computeProgressForDate(date) {
-            const dayTasks = tasks.filter(t => t.date === date);
-            const planned = dayTasks.reduce((s, t) => s + (parseInt(t.minutes) || 0), 0);
-            const completed = dayTasks.reduce((s, t) => s + (parseInt(t.completedMinutes) || 0), 0);
-            return { planned, completed };
-        }
-        function renderProgress() {
-            const { planned, completed } = computeProgressForDate(selectedDate);
-            const percent = planned === 0 ? 0 : Math.round((completed / planned) * 100);
-            document.getElementById('plannedMinutes').textContent = planned;
-            document.getElementById('completedMinutes').textContent = completed;
-            document.getElementById('progressPercent').textContent = `${percent}%`;
-            const inner = document.getElementById('progressInner');
-            inner.style.width = clamp(percent, 0, 100) + '%';
-        }
-
-        /* ======== Auxiliary controls ======== */
-        function moveWeek(delta) { weekOffset += delta; renderWeek(); }
-        function setWeekToToday() { weekOffset = 0; renderWeek(); }
-        function markAllDone() {
-            tasks = tasks.map(t => t.date === selectedDate ? ({ ...t, done: true, completedMinutes: t.minutes }) : t);
-            save();
-        }
-        function clearSelectedDay() {
-            if (!confirm("Remove all tasks for this date?")) return;
-            tasks = tasks.filter(t => t.date !== selectedDate); save();
-        }
-
-        /* ======== Import / Export ======== */
-        function exportData() {
-            const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `study-planner-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-            URL.revokeObjectURL(url);
-        }
-        function importPrompt() {
-            const f = document.getElementById('importFile');
-            f.onchange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    try {
-                        const parsed = JSON.parse(reader.result);
-                        if (Array.isArray(parsed)) {
-                            if (confirm("Import will replace all current tasks. Continue?")) {
-                                tasks = parsed.map(x => ({ id: x.id || uid(), title: x.title || x.name || 'Untitled', subject: x.subject || 'General', date: x.date || new Date().toISOString().slice(0, 10), time: x.time || '', minutes: parseInt(x.minutes || x.duration || 30), completedMinutes: parseInt(x.completedMinutes || 0), done: !!x.done }));
-                                save();
-                                alert("Import successful");
-                            }
-                        } else alert("Invalid file format (expected array of tasks)");
-                    } catch (e) { alert("Could not parse file"); }
-                };
-                reader.readAsText(file);
-            };
-            f.click();
-        }
-
-        /* ======== UI:  task options ======== */
-        function updateTaskOptions() {
-            const sel = document.getElementById('TaskSelect'); const prev = sel.value;
-            sel.innerHTML = '<option value="">— Select task to focus —</option>';
-            tasks.forEach(t => {
-                const opt = document.createElement('option'); opt.value = t.id; opt.textContent = `${t.title} (${t.minutes}m) ${t.date === selectedDate ? '[Today]' : ''}`;
-                sel.appendChild(opt);
-            });
-            if (prev) sel.value = prev;
-        }
-
-        /* ======== Render everything ======== */
-        function renderAll() {
-            document.getElementById('selectedDateLabel').textContent = selectedDate;
-            renderTasksList(); renderWeek(); updateTaskOptions(); renderProgress();
-        }
-
-        /* ======== Escape HTML helper ======== */
-        function escapeHtml(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-        /* ======== Date selection by clicking week day ======== */
-        /* (Already handled: clicking a pill sets selectedDate && renderAll) */
-
-        /* ======== Init & wire up ======== */
-        (function init() {
-            // set date input default
-            const today = new Date().toISOString().slice(0, 10);
-            document.getElementById('taskDate').value = today;
-            selectedDate = today;
-            document.getElementById('selectedDateLabel').textContent = selectedDate;
-
-            // init timer values
-            initTimer();
-
-            // save work/break changes to localStorage
-            document.getElementById('workMins').addEventListener('change', () => localStorage.setItem('pom_work', document.getElementById('workMins').value || 25));
-            document.getElementById('breakMins').addEventListener('change', () => localStorage.setItem('pom_break', document.getElementById('breakMins').value || 5));
-            // show initial
-            renderAll();
-
-            // quick keyboard: Ctrl+Enter to add task when focused in title
-            document.getElementById('taskTitle').addEventListener('keydown', (e) => { if (e.ctrlKey && e.key === 'Enter') handleAddTask(); });
-
-            // when tasks change externally (rare), re-render
-            window.addEventListener('storage', () => { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); renderAll(); });
-        })();
-
-    </script>
-</body>
-
-</html>
-<link rel="manifest" href="manifest.json">
+    </div>*
+
