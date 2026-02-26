@@ -1,119 +1,280 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Login / Sign Up</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-*{box-sizing:border-box;font-family: Inter, Arial;}
-body{
-  margin:0;display:flex;justify-content:center;align-items:center;
-  height:100vh;background:linear-gradient(135deg,#4e54c8,#8f94fb);
-}
-.container{
-  width:380px;background:#ffffff;padding:25px;border-radius:14px;
-  box-shadow:0 10px 25px rgba(0,0,0,.15);transition:.3s;
-}
-h2{text-align:center;margin:0 0 18px;}
-input{
-  width:100%;padding:12px;margin:6px 0 14px;border-radius:9px;
-  border:1px solid #daddf1;font-size:15px;
-}
-button{
-  width:100%;padding:12px;border:none;border-radius:8px;
-  background:#4e54c8;color:white;font-size:16px;cursor:pointer;
-  margin-top:6px;
-}
-button:hover{opacity:.9}
-.toggle{
-  text-align:center;margin-top:10px;font-size:14px;color:#444;
-}
-.toggle span{
-  color:#4e54c8;font-weight:600;cursor:pointer;
-}
-.msg{color:#c91d1d;font-size:14px;margin-bottom:8px;text-align:center;height:20px}
-.hide{display:none;}
-.password-wrap{position:relative}
-.showbtn{
-  position:absolute;right:10px;top:50%;transform:translateY(-50%);
-  cursor:pointer;font-size:12px;color:#4e54c8;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login / Sign Up - Study Planner</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', Arial, sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #4e54c8, #8f94fb);
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            padding: 35px 25px;
+            border-radius: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h2 {
+            text-align: center;
+            margin: 0 0 25px;
+            color: #333;
+            font-size: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #daddf1;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #4e54c8;
+            box-shadow: 0 0 0 3px rgba(78, 84, 200, 0.1);
+        }
+        
+        .password-wrap {
+            position: relative;
+        }
+        
+        .showbtn {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e54c8;
+            font-weight: 500;
+            user-select: none;
+        }
+        
+        .showbtn:hover {
+            text-decoration: underline;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #4e54c8, #3d40a0);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(78, 84, 200, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .msg {
+            font-size: 14px;
+            margin-bottom: 16px;
+            text-align: center;
+            min-height: 20px;
+            font-weight: 500;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        
+        .msg.error {
+            color: #d32f2f;
+            background-color: #ffebee;
+        }
+        
+        .msg.success {
+            color: #388e3c;
+            background-color: #e8f5e9;
+        }
+        
+        .hide {
+            display: none;
+        }
+        
+        .toggle {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .toggle span {
+            color: #4e54c8;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .toggle span:hover {
+            color: #3d40a0;
+        }
+    </style>
 </head>
 <body>
-
-<div class="container">
-  <h2 id="formTitle">Login</h2>
-  <div class="msg" id="msgBox"></div>
-
-  <div id="signupFields" class="hide">
-    <input type="text" id="name" placeholder="Full Name">
-  </div>
-
-  <input type="email" id="email" placeholder="Email">
-
-  <div class="password-wrap">
-    <input type="password" id="password" placeholder="Password">
-    <span class="showbtn" onclick="togglePass()">Show</span>
-  </div>
-
-  <button onclick="submitForm()" id="submitBtn">Login</button>
-
-  <div class="toggle">
-    <span onclick="switchMode()">Create Account</span>
-  </div>
-</div>
-
-<script>
-let isSignup = false;
-
-function switchMode(){
-  isSignup = !isSignup;
-  document.getElementById("signupFields").classList.toggle("hide");
-  document.getElementById("formTitle").textContent = isSignup ? "Sign Up" : "Login";
-  document.getElementById("submitBtn").textContent = isSignup ? "Sign Up" : "Login";
-  document.querySelector(".toggle span").textContent = isSignup ? "Already have an account? Login" : "Create Account";
-  document.getElementById("msgBox").textContent="";
-}
-
-function togglePass(){
-  let p = document.getElementById("password");
-  p.type = p.type === "password" ? "text" : "password";
-}
-
-function submitForm(){
-  let email = document.getElementById("email").value.trim();
-  let pass = document.getElementById("password").value.trim();
-  let msg = document.getElementById("msgBox");
-
-  if(email==="" || pass===""){
-    msg.textContent = "Please fill all fields";
-    return;
-  }
-
-  if(isSignup){
-    let name = document.getElementById("name").value.trim();
-    if(name===""){
-      msg.textContent = "Enter your name"; return;
-    }
-    let user = {name,email,pass};
-    localStorage.setItem("user", JSON.stringify(user));
-    msg.style.color="green";
-    msg.textContent = "Account Created!";
-    setTimeout(()=> location.href="index.html", 800);
-  } else {
-    let stored = JSON.parse(localStorage.getItem("user")||"{}");
-    if(stored.email === email && stored.pass === pass){
-      msg.style.color="green";
-      msg.textContent="Login Successful!";
-      setTimeout(()=> location.href="index.html", 600); // redirect to study planner
-    } else {
-      msg.style.color="crimson";
-      msg.textContent="Invalid email or password";
-    }
-  }
-}
-</script>
-
+    <div class="container">
+        <h2 id="formTitle">Login</h2>
+        <div class="msg" id="msgBox"></div>
+        
+        <form id="authForm" onsubmit="submitForm(event)">
+            <div id="signupFields" class="hide">
+                <div class="form-group">
+                    <input type="text" id="name" placeholder="Full Name" autocomplete="name">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <input type="email" id="email" placeholder="Email Address" autocomplete="email" required>
+            </div>
+            
+            <div class="form-group password-wrap">
+                <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+                <span class="showbtn" onclick="togglePass()" role="button" tabindex="0">Show</span>
+            </div>
+            
+            <button type="submit" id="submitBtn">Login</button>
+        </form>
+        
+        <div class="toggle">
+            <span onclick="switchMode()" role="button" tabindex="0">Create Account</span>
+        </div>
+    </div>
+    
+    <script>
+        let isSignup = false;
+        const form = document.getElementById("authForm");
+        const msgBox = document.getElementById("msgBox");
+        
+        function switchMode() {
+            isSignup = !isSignup;
+            document.getElementById("signupFields").classList.toggle("hide");
+            document.getElementById("formTitle").textContent = isSignup ? "Sign Up" : "Login";
+            document.getElementById("submitBtn").textContent = isSignup ? "Sign Up" : "Login";
+            document.querySelector(".toggle span").textContent = isSignup ? "Already have an account? Login" : "Create Account";
+            clearMessage();
+        }
+        
+        function togglePass() {
+            const p = document.getElementById("password");
+            const isPassword = p.type === "password";
+            p.type = isPassword ? "text" : "password";
+            event.target.textContent = isPassword ? "Hide" : "Show";
+        }
+        
+        function clearMessage() {
+            msgBox.textContent = "";
+            msgBox.className = "msg";
+        }
+        
+        function showError(message) {
+            msgBox.textContent = message;
+            msgBox.className = "msg error";
+        }
+        
+        function showSuccess(message) {
+            msgBox.textContent = message;
+            msgBox.className = "msg success";
+        }
+        
+        function validateEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+        
+        function submitForm(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById("email").value.trim();
+            const pass = document.getElementById("password").value;
+            
+            if (!email || !pass) {
+                showError("Please fill all fields");
+                return;
+            }
+            
+            if (!validateEmail(email)) {
+                showError("Please enter a valid email address");
+                return;
+            }
+            
+            if (pass.length < 6) {
+                showError("Password must be at least 6 characters");
+                return;
+            }
+            
+            if (isSignup) {
+                const name = document.getElementById("name").value.trim();
+                if (!name) {
+                    showError("Please enter your name");
+                    return;
+                }
+                
+                const user = { name, email, pass };
+                localStorage.setItem("user", JSON.stringify(user));
+                showSuccess("Account created successfully! Redirecting...");
+                setTimeout(() => { location.href = "index.html"; }, 1500);
+            } else {
+                const stored = JSON.parse(localStorage.getItem("user") || "{}");
+                if (stored.email === email && stored.pass === pass) {
+                    showSuccess("Login successful! Redirecting...");
+                    setTimeout(() => { location.href = "index.html"; }, 1000);
+                } else {
+                    showError("Invalid email or password");
+                }
+            }
+        }
+        
+        // Keyboard support for accessibility
+        document.querySelectorAll('[role="button"]').forEach(btn => {
+            btn.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
